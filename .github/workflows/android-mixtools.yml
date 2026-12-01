@@ -182,9 +182,30 @@ jobs:
           path: /usr/local/lib/android/sdk/ndk/${{ env.NDK_VERSION }}
           key: ${{ steps.ndk.outputs.cache-primary-key }}
 
+      # --continue: kumpulkan error dari SEMUA modul dalam satu run. Log penuh ada di artifact "log-build".
       - name: Assemble debug APKs
         working-directory: YMusicV4
-        run: ./gradlew :androidApp:assembleDebug --stacktrace
+        shell: bash
+        run: ./gradlew --continue :androidApp:assembleDebug 2>&1 | tee ../build.log
+
+      # Ringkasan error tampil di tab "Summary" run, tanpa perlu membuka log panjang.
+      - name: Ringkas error build
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '## Ringkasan error build'
+            echo '```'
+            { grep -nE '^e: |What went wrong|Execution failed|Unresolved reference' build.log || true; } | cut -c1-400 | head -n 100
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: log-build
+          path: build.log
+          if-no-files-found: ignore
       - if: steps.npx-cache.outputs.cache-hit != 'true' && env.SAVE_CACHE == 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
