@@ -238,6 +238,8 @@ internal fun EqualizerFxSheet(graph: AppGraph, onDismiss: () -> Unit) {
                     onChange = { player.setVirtualizer(virtualizerWidth(it)) },
                 )
             }
+            // Slot platform (MixTools di Android); kosong di desktop/iOS.
+            LocalEqualizerExtras.current?.invoke(graph)
         }
     }
 }

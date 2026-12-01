@@ -1,0 +1,109 @@
+name: Android MixTools Build
+
+on:
+  push:
+    branches: [master, main, 'ci/**', 'mixtools/**']
+    paths:
+      - 'androidApp/**'
+      - 'commonUi/**'
+      - 'player/**'
+      - 'mse/**'
+      - 'engine-js/**'
+      - '.github/workflows/android-mixtools.yml'
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-mixtools-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Build debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Closure Compiler (engine-js:closureJs) butuh Java 21+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Runner ubuntu-24.04 sudah punya Android SDK; cukup accept license.
+      - name: Setup Android SDK (licenses)
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+
+      - name: Install required SDK packages
+        run: |
+          set -e
+          SDKROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_SDK_ROOT=$SDKROOT"
+          echo "ANDROID_HOME=$SDKROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDKROOT" >> "$GITHUB_ENV"
+
+          # Cari sdkmanager
+          SM=$(find "$SDKROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1)
+          if [ -z "$SM" ]; then
+            SM=$(which sdkmanager 2>/dev/null || true)
+          fi
+          if [ -z "$SM" ]; then
+            echo "sdkmanager not found, listing SDK:"
+            ls -la "$SDKROOT" || true
+            ls -la "$SDKROOT/cmdline-tools" || true
+            exit 1
+          fi
+          echo "Using sdkmanager: $SM"
+
+          # Accept licenses non-interactive
+          yes | "$SM" --licenses >/dev/null 2>&1 || true
+
+          # Install only what we need
+          "$SM" --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "platforms;android-34" \
+            "build-tools;35.0.0" \
+            "build-tools;34.0.0" \
+            || "$SM" --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
+
+      - name: Grant execute for gradlew
+        run: chmod +x gradlew || true
+
+      - name: Build debug APK
+        run: |
+          set -e
+          if [ -f ./gradlew ]; then
+            ./gradlew :androidApp:assembleDebug --stacktrace --no-daemon
+          else
+            echo "gradlew not found at root; listing modules..."
+            ls -la
+            find . -name "build.gradle*" -maxdepth 3 | head -20
+            exit 1
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ymusic-mixtools-debug
+          path: |
+            androidApp/build/outputs/apk/**/*.apk
+            **/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 14

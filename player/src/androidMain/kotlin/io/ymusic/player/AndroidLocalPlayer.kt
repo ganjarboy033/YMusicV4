@@ -27,6 +27,9 @@ import androidx.media3.ui.SubtitleView
 import io.ymusic.mse.AudioFxNative
 import io.ymusic.player.media3.AudioFxProcessor
 import io.ymusic.player.media3.AudioFxProcessorChain
+import com.kruzenlab.bagja.audio.BagjaMixerProcessor
+import com.kruzenlab.bagja.audio.BagjaMixerRepository
+import com.kruzenlab.bagja.audio.NimiyoReverbProcessor
 import io.ymusic.player.media3.AudioFxTimingSink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +76,9 @@ internal class AndroidLocalPlayer(
 
     private val fxHandle = AudioFxNative.create()
     private val fxProcessor = AudioFxProcessor(fxHandle)
+    private val bagjaProcessor = BagjaMixerProcessor(context.applicationContext)
+        .also { BagjaMixerRepository.init(context.applicationContext) }
+    private val nimiyoReverb = NimiyoReverbProcessor()
     private var fxTiming: AudioFxTimingSink? = null
 
     private val _audioSessionId = MutableStateFlow(0)
@@ -90,7 +96,7 @@ internal class AndroidLocalPlayer(
                     DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                        .setAudioProcessorChain(AudioFxProcessorChain(fxProcessor))
+                        .setAudioProcessorChain(AudioFxProcessorChain(fxProcessor, listOf(bagjaProcessor, nimiyoReverb)))
                         .build(),
                 ).also { fxTiming = it }
             },

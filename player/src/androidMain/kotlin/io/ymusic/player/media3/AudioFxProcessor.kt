@@ -80,9 +80,10 @@ internal class AudioFxProcessor(private val handle: Long) : BaseAudioProcessor()
 /** Silence skip, then C stretch/pitch + EQ. */
 internal class AudioFxProcessorChain(
     private val fx: AudioFxProcessor,
+    private val extras: List<AudioProcessor> = emptyList(),
 ) : AudioProcessorChain {
     private val silence = SilenceSkippingAudioProcessor()
-    private val processors: Array<AudioProcessor> = arrayOf(silence, fx)
+    private val processors: Array<AudioProcessor> = (listOf<AudioProcessor>(silence, fx) + extras).toTypedArray()
     private var speed = 1f
 
     override fun getAudioProcessors(): Array<AudioProcessor> = processors

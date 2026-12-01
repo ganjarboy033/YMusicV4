@@ -87,6 +87,7 @@ kotlin {
             api(Libs.Media3.common)
             implementation(Libs.Media3.ui)
             implementation(Libs.Kotlinx.coroutinesAndroid)
+            implementation(Libs.AndroidX.coreKtx) // androidx.core.net.toUri (MixTools)
         }
 
         jvmMain.dependencies {

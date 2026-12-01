@@ -33,7 +33,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import io.ymusic.ui.LocalEqualizerExtras
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -621,7 +623,9 @@ class MainActivity : FragmentActivity() {
                             pendingSection.value = null
                         }
                     }
-                    App(graph!!, section, catalogueScreen)
+                    CompositionLocalProvider(LocalEqualizerExtras provides MixToolsEqualizerExtras) {
+                        App(graph!!, section, catalogueScreen)
+                    }
                 }
             }
             val notificationsOk = notificationsEnabled.value
