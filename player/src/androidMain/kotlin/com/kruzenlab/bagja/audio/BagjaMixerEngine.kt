@@ -125,7 +125,7 @@ class BagjaMixerEngine(
     @Volatile private var convR: BagjaPartitionedConvolver? = null
     private var room = 1f
 
-    private val vizFft = Fft(128)
+    private val vizFft = BagjaFft(128)
     private val vizRe = FloatArray(128)
     private val vizIm = FloatArray(128)
     private val smoothSpec = FloatArray(24)
